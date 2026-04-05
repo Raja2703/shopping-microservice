@@ -1,0 +1,67 @@
+services:
+  nosql-db:
+    image: mongo
+    ports:
+      - "27018:27017"
+    container_name: nosql-db
+    volumes:
+      - ./db/:/data/db
+
+  product:
+    build:
+      context: ./product
+      dockerfile: Dockerfile
+    container_name: product
+    ports:
+      - "8002:8002"
+    restart: always
+    depends_on:
+      - nosql-db
+    environment:
+      - MONGODB_URI=mongodb://nosql-db:27017/product
+    volumes:
+      - .:/app
+      - /app/product/node_modules
+
+  shopping:
+    build:
+      context: ./shopping
+      dockerfile: Dockerfile
+    container_name: shopping
+    ports:
+      - "8003:8003"
+    restart: always
+    depends_on:
+      - nosql-db
+    environment:
+      - MONGODB_URI=mongodb://nosql-db:27017/shopping
+    volumes:
+      - .:/app
+      - /app/shopping/node_modules
+
+  customer:
+    build:
+      context: ./customer
+      dockerfile: Dockerfile
+    container_name: customer
+    ports:
+      - "8001:8001"
+    restart: always
+    depends_on:
+      - nosql-db
+    environment:
+      - MONGODB_URI=mongodb://nosql-db:27017/customer
+    volumes:
+      - .:/app
+      - /app/customer/node_modules
+
+  nginx-proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile
+    depends_on:
+      - product
+      - shopping
+      - customer
+    ports:
+      - "80:80"
